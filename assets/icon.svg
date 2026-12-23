@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#256b78"/><stop offset="1" stop-color="#0a222c"/></linearGradient>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fff6e2"/><stop offset="1" stop-color="#f3dcb2"/></linearGradient>
+<linearGradient id="roof" x2="0" y2="1"><stop stop-color="#ffb84d"/><stop offset="1" stop-color="#ee7f35"/></linearGradient>
+<linearGradient id="ring" x2="1" y2="1"><stop stop-color="#3a5561"/><stop offset="1" stop-color="#0b1a21"/></linearGradient>
+<radialGradient id="glass" cx=".42" cy=".36" r=".72"><stop stop-color="#7ff0e4"/><stop offset=".45" stop-color="#1d9fb4"/><stop offset="1" stop-color="#0c3f5c"/></radialGradient>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+<rect x="664" y="244" width="78" height="190" rx="14" fill="#d9672b"/>
+<path d="M270 450L512 262L754 450V764Q754 804 714 804H310Q270 804 270 764Z" fill="url(#wall)"/>
+<path d="M222 478L512 246L802 478" fill="none" stroke="url(#roof)" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="512" cy="590" r="172" fill="url(#ring)"/>
+<circle cx="512" cy="590" r="134" fill="#07141a"/>
+<circle cx="512" cy="590" r="114" fill="url(#glass)"/>
+<circle cx="512" cy="590" r="50" fill="#07202c"/>
+<path d="M432 562A85 85 0 0 1 484 510" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".92"/>
+<circle cx="556" cy="642" r="13" fill="#fff" opacity=".5"/>
+<circle cx="696" cy="746" r="16" fill="#ef4f3a"/>
+</svg>

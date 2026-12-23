@@ -1,3 +1,5 @@
+<img src="assets/icon.png" width="128" alt="">
+
 # Dahua Cam Viewer
 
 Watch the cameras of a Dahua-compatible recorder (Dahua, IMOU and many rebrands) in a simple window on your own computer. No cloud, no account, no plugins.
