@@ -9,6 +9,27 @@ Watch the cameras of a Dahua-compatible recorder (Dahua, IMOU and many rebrands)
 - Normal and HD quality, sound, full screen
 - Interface in English and Ukrainian, chosen by the browser language
 
+![Four cameras live](docs/screenshots/live.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**First start**: address, login and password
+
+![Connect your recorder](docs/screenshots/setup.png)
+
+**One camera** with rotation buttons and saved positions
+
+![One camera](docs/screenshots/camera.png)
+
+**Archive** with the calendar and timeline
+
+![Archive](docs/screenshots/archive.png)
+
+</details>
+
+*The pictures show a demo recorder with drawn scenes.*
+
 ## Download and run
 
 Nothing to install. Get the file for your system from the [Releases](../../releases/latest) page.
@@ -84,7 +105,7 @@ node scripts/build.mjs                 package for this system, goes to dist/
 node scripts/build.mjs win-x64         Windows package, can be built anywhere
 ```
 
-macOS packages have to be built on macOS, AppImage on Linux.
+macOS packages have to be built on macOS (needs Xcode Command Line Tools), AppImage on Linux.
 
 ```
 server.mjs          HTTP and WebSocket server
@@ -95,7 +116,7 @@ lib/mp4.mjs         MP4 writer
 lib/codec.mjs       H.264 / H.265 / AAC headers
 lib/config.mjs      settings and password storage
 public/             the page; texts are in i18n.js
-scripts/            launcher and package builder
+scripts/            launcher, package builder, Mac shell (Dock icon)
 test/               tests, fake recorder, check of built packages
 ```
 

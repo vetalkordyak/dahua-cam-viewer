@@ -1,6 +1,6 @@
 {
   "name": "dahua-cam-viewer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Simple local web viewer for Dahua-compatible recorders: live view, archive, PTZ, clip download",
   "private": true,
   "type": "module",

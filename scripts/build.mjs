@@ -86,11 +86,10 @@ if (os === 'win') {
   appFiles(path.join(res, 'app'));
   await nodeRuntime(path.join(res, 'app'));
   fs.copyFileSync(path.join(ROOT, 'assets', 'icon.icns'), path.join(res, 'icon.icns'));
-  write(
-    path.join(app, 'Contents', 'MacOS', 'Cameras'),
-    '#!/bin/bash\nA="$(cd "$(dirname "$0")/../Resources/app" && pwd)"\nexec "$A/node" "$A/scripts/launch.mjs" --foreground "$@"\n',
-    0o755,
-  );
+  const bin = path.join(app, 'Contents', 'MacOS', 'Cameras');
+  fs.mkdirSync(path.dirname(bin), { recursive: true });
+  const cpu = arch === 'x64' ? 'x86_64' : 'arm64';
+  run('xcrun', ['swiftc', '-O', '-target', `${cpu}-apple-macos13.5`, '-o', bin, path.join(ROOT, 'scripts', 'macos', 'main.swift')]);
   const keys = {
     CFBundleName: 'Cameras',
     CFBundleExecutable: 'Cameras',
@@ -110,7 +109,7 @@ if (os === 'win') {
 ${Object.entries(keys)
   .map(([k, v]) => `<key>${k}</key><string>${v}</string>`)
   .join('\n')}
-<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 `,
   );
