@@ -5,6 +5,10 @@ const $ = id => document.getElementById(id),
   DAY = 86400;
 const post = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 const cfg = await (await fetch('/api/config')).json();
+(function keepAlive() {
+  const ws = new WebSocket(`ws://${location.host}/alive`); // the program ends when its last page is closed
+  ws.onclose = () => setTimeout(keepAlive, 1000);
+})();
 setLang(cfg.lang);
 applyTexts();
 document.documentElement.style.setProperty('--ar', cfg.aspect);
@@ -100,6 +104,7 @@ if (!cfg.configured) {
 const windows = new BroadcastChannel('cam-viewer');
 windows.onmessage = () => {
   windows.close();
+  window.close(); // works for app windows; otherwise the notice below stays
   st.mode = 'parked';
   asleep = true;
   release();
@@ -352,12 +357,12 @@ function openLayer(t, L) {
   L.p = new Player(L.v, `/stream?ch=${t.id}&hd=${L.hd}${noCodec.has(key) ? '&tc=1' : ''}`, true, e => {
     L.p = null;
     L.ok = false;
-    if (e?.codec && !noCodec.has(key)) {
+    if (e?.codec && cfg.canTranscode && !noCodec.has(key)) {
       noCodec.add(key);
       openLayer(t, L);
       return;
     } // this browser cannot play the codec: ask for H.264
-    L.fail = true;
+    L.fail = e?.codec ? 'codec' : 'signal';
     L.timer = setTimeout(() => {
       L.timer = 0;
       liveSync();
@@ -420,7 +425,14 @@ function paint(t) {
     v.classList.toggle('v', v === cur);
     v.muted = !(v === cur && audioOn() && t.i === st.cam - 1);
   }
-  if (live) t.note.textContent = L ? '' : t.lo.fail || t.hi.fail ? tr('noSignal') : tr('connecting');
+  if (live)
+    t.note.textContent = L
+      ? ''
+      : [t.lo.fail, t.hi.fail].includes('codec')
+        ? tr('noCodec')
+        : t.lo.fail || t.hi.fail
+          ? tr('noSignal')
+          : tr('connecting');
 }
 function startPlay(t, seg, from) {
   stopTile(t, tr('loading'));
@@ -433,13 +445,13 @@ function startPlay(t, seg, from) {
     false,
     e => {
       t.p = null;
-      if (e?.codec && !noCodec.has(key)) {
+      if (e?.codec && cfg.canTranscode && !noCodec.has(key)) {
         noCodec.add(key);
         startPlay(t, seg, from);
         return;
       }
       seg.done = true;
-      seg.bad = !!e;
+      seg.bad = e && (e.codec ? 'noCodec' : 'playFailed');
     },
   );
 }
@@ -455,7 +467,7 @@ function tick() {
     for (const t of shown()) {
       const s = segAt(t.i, st.T);
       if (!t.p && s && !s.done) startPlay(t, s, st.T);
-      else if (!t.p) t.note.textContent = tr(s?.bad ? 'playFailed' : 'noRecHere');
+      else if (!t.p) t.note.textContent = tr(s?.bad || 'noRecHere');
     }
     if (!shown().some(t => t.p)) {
       // nothing recorded now: jump to the next recording
@@ -604,7 +616,6 @@ async function loadDay(keep) {
 setInterval(() => {
   if (st.mode === 'arch' && st.date === today()) loadDay(true);
 }, 60000);
-setInterval(() => fetch('/ping').catch(() => {}), 60000);
 setInterval(tick, 250);
 
 // ---------- timeline ----------
@@ -1007,10 +1018,5 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('resize', draw);
-if (!cfg.ffmpeg) {
-  document.body.textContent = tr('noFfmpeg');
-  document.body.style.padding = '24px';
-} else {
-  tabs();
-  apply();
-}
+tabs();
+apply();

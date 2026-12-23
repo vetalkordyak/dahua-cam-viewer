@@ -1,0 +1,58 @@
+# Tests the program and builds ready-to-run packages on real Windows, macOS and Linux.
+# Pushing a tag such as v1.0.0 also publishes them on the Releases page.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win-x64 }
+          - { os: macos-latest, target: darwin-arm64 }
+          - { os: macos-15-intel, target: darwin-x64 }
+          - { os: ubuntu-latest, target: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm test
+      - run: node scripts/build.mjs ${{ matrix.target }}
+      - name: Check the package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-Item dist/*.zip) -DestinationPath "$env:RUNNER_TEMP/My Programs"
+          node test/package-check.mjs "$env:RUNNER_TEMP\My Programs\Cameras\Cameras.bat"
+      - name: Check the package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k dist/*.zip "$RUNNER_TEMP/My Programs"
+          codesign --verify --strict "$RUNNER_TEMP/My Programs/Cameras.app"
+          node test/package-check.mjs "$RUNNER_TEMP/My Programs/Cameras.app/Contents/MacOS/Cameras"
+      - name: Check the package (Linux)
+        if: runner.os == 'Linux'
+        run: node test/package-check.mjs "$(ls "$PWD"/dist/*.AppImage)" 
+        env: { APPIMAGE_EXTRACT_AND_RUN: '1' }
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.target }}', path: 'dist/Cameras-*', if-no-files-found: error }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Cameras ${GITHUB_REF_NAME#v}" --generate-notes
+        env: { GH_TOKEN: '${{ github.token }}' }

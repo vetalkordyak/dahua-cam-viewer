@@ -10,7 +10,8 @@ import { Nvr, hms } from './lib/nvr.mjs';
 import * as media from './lib/media.mjs';
 
 const MAX_STREAMS = 12; // hard limit for all windows together
-const IDLE_EXIT_MS = 10 * 60_000;
+const CLOSE_EXIT_MS = 3000; // the program ends together with its window; a page reload fits in
+const START_EXIT_MS = 120_000; // nobody opened the page
 const MAX_EXPORT_SEC = 2 * 3600;
 const DIRS = ['Up', 'Down', 'Left', 'Right'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
@@ -109,7 +110,13 @@ async function body(req) {
   return JSON.parse(s);
 }
 
-let last = Date.now();
+// Every open page holds an "alive" connection.
+const windows = new Set();
+let exitTimer;
+function exitLater(ms) {
+  clearTimeout(exitTimer);
+  exitTimer = setTimeout(stop, ms);
+}
 async function handle(req, res) {
   const u = new URL(req.url, 'http://x'),
     q = u.searchParams,
@@ -123,7 +130,7 @@ async function handle(req, res) {
   if (p === '/api/config')
     return json(res, {
       configured: !!nvr && cfg.channels.length > 0,
-      ffmpeg: !!ffmpegPath(),
+      canTranscode: !!ffmpegPath(),
       host: cfg.host,
       user: cfg.user,
       lang: cfg.lang,
@@ -169,16 +176,18 @@ async function handle(req, res) {
   if (p === '/play' && range) {
     if (media.count() >= MAX_STREAMS) return res.writeHead(503).end();
     const d = date.replaceAll('-', '_');
-    const s = video(`playback?channel=${ch}&starttime=${d}_${hms(from, '_')}&endtime=${d}_${hms(to, '_')}`, q);
     res.writeHead(200, { 'Content-Type': 'video/mp4', 'Cache-Control': 'no-store' });
-    s.stdout.pipe(res);
-    s.on('error', () => res.destroy());
-    return res.on('close', () => s.kill('SIGKILL'));
+    const s = video(`playback?channel=${ch}&starttime=${d}_${hms(from, '_')}&endtime=${d}_${hms(to, '_')}`, q, {
+      write: b => res.write(b),
+      onDrain: f => res.once('drain', f),
+      end: () => res.end(),
+    });
+    return res.on('close', () => s.kill());
   }
   if (p === '/export' && post && range && to - from <= MAX_EXPORT_SEC) {
     const ac = new AbortController();
     res.on('close', () => ac.abort());
-    return json(res, await media.makeClip({ ffmpeg: ffmpegPath(), nvr, ch, date, from, to, signal: ac.signal }));
+    return json(res, await media.makeClip({ nvr, ch, date, from, to, signal: ac.signal }));
   }
   if (p === '/api/presets' && cam.ptz) return json(res, await nvr.presets(ch));
   if (p === '/ptz' && post && cam.ptz) {
@@ -192,18 +201,10 @@ async function handle(req, res) {
   }
   res.writeHead(404).end();
 }
-const video = (rtspPath, q) =>
-  media.openStream({
-    ffmpeg: ffmpegPath(),
-    nvr,
-    tls: cfg.rtspTls,
-    path: rtspPath,
-    transcode: q.get('tc') === '1',
-    onError: e => log(rtspPath, e),
-  });
+const video = (rtspPath, q, sink) =>
+  media.openStream({ nvr, path: rtspPath, sink, transcoder: q.get('tc') === '1' ? ffmpegPath() : null, onError: e => log(rtspPath, e) });
 
 const server = http.createServer(async (req, res) => {
-  last = Date.now();
   // Keep other websites out: DNS rebinding and cross-site requests.
   if (!HOSTS.includes(req.headers.host) || !['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site']))
     return res.writeHead(403).end();
@@ -218,20 +219,17 @@ const server = http.createServer(async (req, res) => {
 
 // Live video goes over WebSocket: browsers allow only 6 plain connections per host, and there are more streams.
 server.on('upgrade', (req, sock) => {
-  last = Date.now();
   sock.on('error', () => {});
   const u = new URL(req.url, 'http://x'),
     q = u.searchParams,
     key = req.headers['sec-websocket-key'];
+  const alive = u.pathname === '/alive';
   const cam = nvr && cameras().find(c => c.id === Number(q.get('ch')));
   if (
     !HOSTS.includes(req.headers.host) ||
     !HOSTS.some(h => req.headers.origin === `http://${h}`) ||
-    u.pathname !== '/stream' ||
     !key ||
-    !cam ||
-    media.count() >= MAX_STREAMS ||
-    !ffmpegPath()
+    !(alive || (u.pathname === '/stream' && cam && media.count() < MAX_STREAMS))
   )
     return sock.destroy();
   const accept = crypto
@@ -240,25 +238,32 @@ server.on('upgrade', (req, sock) => {
     .digest('base64');
   sock.setNoDelay(true);
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  const s = video(`realmonitor?channel=${cam.id}&subtype=${q.get('hd') === '1' ? 0 : 1}`, q);
-  s.stdout.on('data', d => {
-    const h = Buffer.alloc(d.length < 126 ? 2 : d.length < 65536 ? 4 : 10);
-    h[0] = 0x82; // binary frame
-    h[1] = h.length === 2 ? d.length : h.length === 4 ? 126 : 127;
-    if (h.length === 4) h.writeUInt16BE(d.length, 2);
-    if (h.length === 10) h.writeBigUInt64BE(BigInt(d.length), 2);
-    sock.write(h);
-    if (!sock.write(d)) {
-      s.stdout.pause();
-      sock.once('drain', () => s.stdout.resume());
-    }
-  });
-  s.on('close', () => sock.destroy());
-  s.on('error', () => sock.destroy());
   sock.on('data', d => {
     if ((d[0] & 15) === 8) sock.destroy();
   }); // the page only ever sends a close frame
-  sock.on('close', () => s.kill('SIGKILL'));
+  if (alive) {
+    windows.add(sock);
+    clearTimeout(exitTimer);
+    sock.on('close', () => {
+      windows.delete(sock);
+      if (!windows.size) exitLater(CLOSE_EXIT_MS);
+    });
+    return;
+  }
+  const s = video(`realmonitor?channel=${cam.id}&subtype=${q.get('hd') === '1' ? 0 : 1}`, q, {
+    write(d) {
+      const h = Buffer.alloc(d.length < 126 ? 2 : d.length < 65536 ? 4 : 10);
+      h[0] = 0x82; // binary frame
+      h[1] = h.length === 2 ? d.length : h.length === 4 ? 126 : 127;
+      if (h.length === 4) h.writeUInt16BE(d.length, 2);
+      if (h.length === 10) h.writeBigUInt64BE(BigInt(d.length), 2);
+      sock.write(h);
+      return sock.write(d);
+    },
+    onDrain: f => sock.once('drain', f),
+    end: () => sock.destroy(),
+  });
+  sock.on('close', () => s.kill());
 });
 
 const stop = async () => {
@@ -269,9 +274,7 @@ const stop = async () => {
 process.on('SIGHUP', () => {}); // survive closing the terminal window
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
-setInterval(() => {
-  if (!media.isBusy() && Date.now() - last > IDLE_EXIT_MS) stop();
-}, 30_000).unref();
+exitLater(START_EXIT_MS);
 
 connect();
 server.requestTimeout = 0;

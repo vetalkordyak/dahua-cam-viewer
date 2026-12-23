@@ -7,6 +7,6 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node scripts/launch.mjs",
-    "test": "node --test"
+    "test": "node --test test/server.test.mjs test/media.test.mjs"
   }
 }

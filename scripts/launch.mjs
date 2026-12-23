@@ -1,10 +1,11 @@
-// Starts the server unless it is already running and opens the page in an app-like browser window.
+// Opens the program: starts the server unless it is already running, then shows the page in an app-like window.
+// With --foreground the server lives in this very process (macOS app: only then the system grants it the local network).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, findProgram } from '../lib/config.mjs';
+import { ROOT, DIR, loadConfig, findProgram } from '../lib/config.mjs';
 
-const mac = process.platform === 'darwin';
+const flag = f => process.argv.includes(f);
 const url = `http://127.0.0.1:${Number(process.env.PORT) || loadConfig().port}/`;
 const isUp = () =>
   fetch(url + 'ping', { signal: AbortSignal.timeout(1000) })
@@ -13,34 +14,46 @@ const isUp = () =>
       t => t === 'cam-viewer',
       () => false,
     );
+const logFile = path.join(DIR, 'server.log');
 
 if (!(await isUp())) {
-  // macOS denies the local network to background processes started from an unsigned app,
-  // while Terminal has access. So the shortcut asks Terminal to start the server.
-  if (process.argv.includes('--from-app')) {
-    spawnSync('/usr/bin/open', ['-g', '-j', '-a', 'Terminal', path.join(ROOT, '.local', 'start.command')]);
-    process.exit(0);
+  if (flag('--foreground')) await import('../server.mjs');
+  else {
+    const out = fs.openSync(logFile, 'w');
+    spawn(process.execPath, [path.join(ROOT, 'server.mjs')], { detached: true, windowsHide: true, stdio: ['ignore', out, out] }).unref();
   }
-  const out = fs.openSync(path.join(ROOT, 'server.log'), 'w');
-  spawn(process.execPath, [path.join(ROOT, 'server.mjs')], { detached: true, stdio: ['ignore', out, out] }).unref();
   for (let i = 0; i < 50 && !(await isUp()); i++) await new Promise(r => setTimeout(r, 200));
   if (!(await isUp())) {
-    console.error('The server did not start:\n' + fs.readFileSync(path.join(ROOT, 'server.log'), 'utf8'));
+    console.error('The program did not start. Details: ' + logFile);
     process.exit(1);
   }
 }
-if (process.argv.includes('--no-window')) process.exit(0);
+if (!flag('--no-window')) openWindow();
 
-const args = [`--app=${url}`, '--window-size=1400,900'];
-if (mac) {
-  const app = ['Google Chrome', 'Microsoft Edge', 'Brave Browser', 'Chromium'].find(a => fs.existsSync(`/Applications/${a}.app`));
-  spawnSync('/usr/bin/open', app ? ['-na', app, '--args', ...args] : [url]);
-} else {
-  const bin = ['google-chrome', 'google-chrome-stable', 'microsoft-edge', 'brave-browser', 'chromium', 'chromium-browser']
-    .map(b => findProgram(b))
-    .find(Boolean);
-  const p = spawn(bin || 'xdg-open', bin ? args : [url], { detached: true, stdio: 'ignore' });
-  p.on('error', () => console.log('Open in a browser: ' + url));
-  p.unref();
+function openWindow() {
+  const args = [`--app=${url}`, '--window-size=1400,900'];
+  const start = (cmd, a) => {
+    const p = spawn(cmd, a, { detached: true, stdio: 'ignore' });
+    p.on('error', () => console.log('Open in a browser: ' + url));
+    p.unref();
+  };
+  if (process.platform === 'darwin') {
+    const app = ['Google Chrome', 'Microsoft Edge', 'Brave Browser', 'Chromium'].find(a => fs.existsSync(`/Applications/${a}.app`));
+    spawnSync('/usr/bin/open', app ? ['-na', app, '--args', ...args] : [url]);
+  } else if (process.platform === 'win32') {
+    const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean);
+    const exe = [
+      'Google\\Chrome\\Application\\chrome.exe',
+      'Microsoft\\Edge\\Application\\msedge.exe',
+      'BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+    ]
+      .flatMap(e => roots.map(r => path.join(r, e)))
+      .find(f => fs.existsSync(f));
+    exe ? start(exe, args) : start('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+  } else {
+    const bin = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser']
+      .map(b => findProgram(b))
+      .find(Boolean);
+    bin ? start(bin, args) : start('xdg-open', [url]);
+  }
 }
-console.log('Opened ' + url);

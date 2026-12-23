@@ -9,17 +9,25 @@ Watch the cameras of a Dahua-compatible recorder (Dahua, IMOU and many rebrands)
 - Normal and HD quality, sound, full screen
 - Interface in English and Ukrainian, chosen by the browser language
 
-## Install (macOS, Linux)
+## Download and run
 
-1. Download this project: green **Code** button → **Download ZIP**, then unpack it. Keep the folder where it will stay.
-2. Open **Terminal**, type `bash ` (with a space), drag the file `install.sh` from the folder into the window and press **Enter**.
-3. A window opens. Enter the recorder address, login and password. That is all: cameras are found automatically.
+Nothing to install. Get the file for your system from the [Releases](../../releases/latest) page.
 
-Next time use the **Cameras** shortcut on the desktop.
+| System | File | How to open |
+|---|---|---|
+| Windows 10, 11 | `Cameras-…-Windows-x64.zip` | Unpack the archive (right click → **Extract All**), open the folder, double-click **Cameras.bat** |
+| Mac (M1 and newer) | `Cameras-…-macOS-arm64.zip` | Double-click to unpack, then open **Cameras** |
+| Mac (Intel) | `Cameras-…-macOS-x64.zip` | Same |
+| Linux | `Cameras-…-Linux-x64.AppImage` | Right click → Properties → allow executing, then double-click |
 
-If Node.js or ffmpeg is missing, the installer offers to get it from the official packages of your system. On a Mac this needs [Homebrew](https://brew.sh).
+Enter the recorder address, login and password. That is all: cameras are found automatically.
 
-Google Chrome, Edge, Brave or Chromium is recommended. The computer must be on the same network as the recorder.
+**First start.** The files are not signed with a paid certificate, so the system may ask to confirm:
+
+- Windows: **More info** → **Run anyway**.
+- Mac: open **System Settings → Privacy & Security**, scroll down and press **Open Anyway**. Then allow access to the local network when asked, otherwise the recorder cannot be reached.
+
+Google Chrome is recommended; Edge, Brave and Chromium work too. The computer must be on the same network as the recorder. The program closes together with its window.
 
 **Where do I find the recorder address?** On the recorder screen: Main menu → Network → TCP/IP. It looks like `192.168.1.108`.
 
@@ -46,36 +54,51 @@ Camera names come from the recorder. A name typed in **Settings** is kept only o
 
 | Problem | What to do |
 |---|---|
-| "Nothing answers at this address" | Check the address and that you are on the same network |
+| "Nothing answers at this address" | Check the address and that you are on the same network. On a Mac also check System Settings → Privacy & Security → Local Network → Cameras |
 | "Wrong login or password" | Do not guess: the recorder locks the account for about 30 minutes after several mistakes |
 | Picture appears after a few seconds | Normal: the camera sends a full frame only every few seconds |
-| Slow HD or archive | Your browser cannot play H.265, so the video is converted on the fly. Try Chrome with hardware acceleration |
-| macOS: no picture | Start the program with the shortcut, not in another way: macOS gives network access to Terminal, which the shortcut uses |
+| "This browser cannot play H.265" | Use Google Chrome, or switch the camera to H.264 on the recorder. If ffmpeg is installed, the video is converted automatically |
+| No sound | Only AAC sound is supported; choose AAC for the camera on the recorder |
 | "Cameras are open in another window" | Video plays in one window at a time. Press **Watch here** to continue in this one |
-| Anything else | Look into `server.log` in the program folder |
+| Anything else | Look into `server.log` in the settings folder, see below |
 
 ## Privacy and safety
 
 - The page is available only on this computer (`127.0.0.1`).
-- The password is stored in the system keychain, or in the file `.password` that only you can read if there is no keychain. While video is playing, it is visible in the arguments of the `ffmpeg` process to other users of the same computer.
-- Settings are in `config.json`. Both files are excluded from git.
+- The password is protected by the system: Keychain on macOS, DPAPI on Windows, Secret Service on Linux. Where Linux has none, it is kept in a file that only you can read.
+- Settings are kept in `%APPDATA%\dahua-cam-viewer` (Windows), `~/Library/Application Support/dahua-cam-viewer` (macOS) or `~/.config/dahua-cam-viewer` (Linux).
 - The program never changes recorder settings. It only reads video and turns cameras when you ask.
 
-## For developers
+## Build it yourself
 
-No npm dependencies. Node.js 18+ and ffmpeg 5+.
+One source for all systems, plain JavaScript without npm dependencies. A package is this source plus the official Node.js runtime.
+
+**On GitHub:** fork the repository and enable Actions. Every push builds all packages (Actions → Build → Artifacts); a tag like `v1.0.0` publishes them on the Releases page.
+
+**On your computer** (needs [Node.js](https://nodejs.org) 22+):
+
+```
+npm start                              run from source
+npm test                               tests against a fake recorder
+node scripts/build.mjs                 package for this system, goes to dist/
+node scripts/build.mjs win-x64         Windows package, can be built anywhere
+```
+
+macOS packages have to be built on macOS, AppImage on Linux.
 
 ```
 server.mjs          HTTP and WebSocket server
 lib/nvr.mjs         recorder API: login, detection, recordings, PTZ
-lib/media.mjs       ffmpeg streams and clip export
+lib/rtsp.mjs        RTSP client, live video and playback -> fragmented MP4
+lib/dhav.mjs        downloaded recordings (DHAV) -> MP4
+lib/mp4.mjs         MP4 writer
+lib/codec.mjs       H.264 / H.265 / AAC headers
 lib/config.mjs      settings and password storage
 public/             the page; texts are in i18n.js
-scripts/            launcher and desktop shortcut
+scripts/            launcher and package builder
+test/               tests, fake recorder, check of built packages
 ```
 
-`npm start` runs the program, `npm test` runs the tests against a fake recorder.
+Video is not re-encoded, only repackaged, and played through MediaSource. The codec is read from each stream, so H.264 and H.265 can be mixed. Only the current page of cameras is loaded, video plays only in the window opened last, and the server allows at most 12 streams.
 
-Video is not re-encoded: ffmpeg repackages RTSP into fragmented MP4, and the page plays it through MediaSource. The codec is read from each stream, so H.264 and H.265 can be mixed; a stream the browser cannot play is converted to H.264. Only the current page of cameras is loaded, video plays only in the window opened last, and the server allows at most 12 streams.
-
-Optional `config.json` keys: `port` (8787), `httpPort` (80), `rtspPort` (554), `aspect` (1.7778), `lang` (`auto`, `en`, `uk`), `ffmpeg` (path).
+Optional `config.json` keys: `port` (8787), `httpPort` (80), `rtspPort` (554), `aspect` (1.7778), `lang` (`auto`, `en`, `uk`).
