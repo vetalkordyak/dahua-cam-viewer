@@ -125,3 +125,7 @@ test/               tests, fake recorder, check of built packages
 Video is not re-encoded, only repackaged, and played through MediaSource. The codec is read from each stream, so H.264 and H.265 can be mixed. Only the current page of cameras is loaded, video plays only in the window opened last, and the server allows at most 12 streams.
 
 Optional `config.json` keys: `port` (8787), `httpPort` (80), `rtspPort` (554), `aspect` (1.7778), `lang` (`auto`, `en`, `uk`).
+
+## License
+
+[MIT](LICENSE). An independent project, not affiliated with or endorsed by Dahua. Product names belong to their owners.
