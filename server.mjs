@@ -157,11 +157,12 @@ async function handle(req, res) {
           .filter(id => cfg.channels.some(c => c.id === id)),
       ),
     );
-  if (p === '/clip' && media.clipFile(q.get('id'))) {
-    const f = media.clipFile(q.get('id'));
+  if (p === '/clip') {
+    const f = media.takeClip(q.get('id'));
+    if (!f) return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': fs.statSync(f).size, 'Content-Disposition': 'attachment' });
     await pipeline(fs.createReadStream(f), res).catch(() => {});
-    return media.dropClip(q.get('id'));
+    return fs.rmSync(f, { force: true });
   }
 
   // The rest needs a known channel.
