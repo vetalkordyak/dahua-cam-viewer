@@ -10,11 +10,13 @@
 <rect x="664" y="244" width="78" height="190" rx="14" fill="#d9672b"/>
 <path d="M270 450L512 262L754 450V764Q754 804 714 804H310Q270 804 270 764Z" fill="url(#wall)"/>
 <path d="M222 478L512 246L802 478" fill="none" stroke="url(#roof)" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="512" cy="590" r="172" fill="url(#ring)"/>
-<circle cx="512" cy="590" r="134" fill="#07141a"/>
-<circle cx="512" cy="590" r="114" fill="url(#glass)"/>
-<circle cx="512" cy="590" r="50" fill="#07202c"/>
-<path d="M432 562A85 85 0 0 1 484 510" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".92"/>
-<circle cx="556" cy="642" r="13" fill="#fff" opacity=".5"/>
-<circle cx="696" cy="746" r="16" fill="#ef4f3a"/>
+<g transform="translate(394 574)">
+<circle r="112" fill="url(#ring)"/><circle r="88" fill="#07141a"/><circle r="75" fill="url(#glass)"/><circle r="34" fill="#07202c"/>
+<path d="M-52 -20A56 56 0 0 1 -18 -53" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".92"/><circle cx="29" cy="33" r="9" fill="#fff" opacity=".5"/>
+</g>
+<g transform="translate(630 574)">
+<circle r="112" fill="url(#ring)"/><circle r="88" fill="#07141a"/><circle r="75" fill="url(#glass)"/><circle r="34" fill="#07202c"/>
+<path d="M-52 -20A56 56 0 0 1 -18 -53" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".92"/><circle cx="29" cy="33" r="9" fill="#fff" opacity=".5"/>
+</g>
+<path d="M464 804V764a48 48 0 0 1 96 0V804Z" fill="#d9672b"/>
 </svg>
