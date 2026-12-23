@@ -1,0 +1,12 @@
+{
+  "name": "dahua-cam-viewer",
+  "version": "1.0.0",
+  "description": "Simple local web viewer for Dahua-compatible recorders: live view, archive, PTZ, clip download",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node scripts/launch.mjs",
+    "test": "node --test"
+  }
+}

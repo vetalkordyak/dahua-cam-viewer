@@ -1,0 +1,7 @@
+# Local settings: recorder address, login, camera names, password
+config.json
+.password
+.local/
+node_modules/
+*.log
+.DS_Store

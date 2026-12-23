@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cameras</title>
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" href="/icon.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="g" id="cams"></div>
+      <div class="g" id="pager" hidden>
+        <button id="pgPrev" data-a="prevPage">‹</button><span id="pageNo"></span><button id="pgNext" data-a="nextPage">›</button>
+      </div>
+      <div class="g"><button id="mLive" data-t="live"></button><button id="mArch" data-t="archive"></button></div>
+      <span class="sp"></span>
+      <div class="g" id="qual">
+        <button id="qLow" data-t="normal" data-h="normalHint"></button><button id="qHd" data-h="hdHint">HD</button>
+      </div>
+      <button id="snd" data-t="sound"></button>
+      <button id="fs" data-t="fullscreen"></button>
+      <button id="opt" data-t="settings"></button>
+    </header>
+    <main id="wall"></main>
+    <div id="ptz" role="group" data-a="ptz" hidden>
+      <div id="pres"></div>
+      <div class="pad">
+        <button data-d="Up" data-a="up">▲</button><button data-d="Left" data-a="left">◀</button
+        ><button data-d="Right" data-a="right">▶</button><button data-d="Down" data-a="down">▼</button>
+      </div>
+    </div>
+    <div id="cal" popover>
+      <div class="ch">
+        <button id="mPrev" data-a="prevMonth">‹</button><strong id="mName"></strong><button id="mNext" data-a="nextMonth">›</button>
+      </div>
+      <div class="cg" id="days"></div>
+      <p id="calMsg"></p>
+    </div>
+    <footer id="foot" hidden>
+      <div class="r">
+        <button id="prevD" data-a="prevDay">‹</button><button id="date" popovertarget="cal"></button
+        ><button id="nextD" data-a="nextDay">›</button>
+        <span id="clock">--:--:--</span>
+        <button id="pp"></button><button id="b30" data-t="back30"></button><button id="f30" data-t="fwd30"></button
+        ><button id="prevR" data-t="prevRec"></button><button id="nextR" data-t="nextRec"></button>
+        <span class="g"
+          ><button id="mA" data-t="markStart" data-h="keyI"></button><button id="mB" data-t="markEnd" data-h="keyO"></button
+          ><button id="mX" data-a="clearMarks" hidden>✕</button></span
+        ><button id="dl"></button>
+        <span id="msg"></span>
+      </div>
+      <canvas id="tl" data-a="timeline" data-h="timelineHint"></canvas>
+    </footer>
+    <dialog id="setup">
+      <form>
+        <h1 data-t="setupTitle"></h1>
+        <p data-t="setupText"></p>
+        <label
+          ><span data-t="address"></span><input name="host" required placeholder="192.168.1.108" autocomplete="off" spellcheck="false"
+        /></label>
+        <label><span data-t="login"></span><input name="user" required value="admin" autocomplete="off" spellcheck="false" /></label>
+        <label><span data-t="password"></span><input name="password" type="password" required autocomplete="off" /></label>
+        <p class="err" role="alert"></p>
+        <div class="acts">
+          <button type="button" class="cancel" data-t="cancel" hidden></button><button class="primary" data-t="connect"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="settings">
+      <form>
+        <h1 data-t="camerasTitle"></h1>
+        <p data-t="camerasText"></p>
+        <div id="camList"></div>
+        <p class="err" role="alert"></p>
+        <div class="acts">
+          <button type="button" id="other" data-t="otherRecorder"></button><span class="sp"></span
+          ><button type="button" class="cancel" data-t="cancel"></button><button class="primary" data-t="save"></button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
