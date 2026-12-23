@@ -25,7 +25,7 @@ Enter the recorder address, login and password. That is all: cameras are found a
 **First start.** The files are not signed with a paid certificate, so the system may ask to confirm:
 
 - Windows: **More info** → **Run anyway**.
-- Mac: open **System Settings → Privacy & Security**, scroll down and press **Open Anyway**. Then allow access to the local network when asked, otherwise the recorder cannot be reached.
+- Mac: open **System Settings → Privacy & Security**, scroll down and press **Open Anyway**. Then allow access to the local network when asked and press Connect once more if the first attempt failed.
 
 Google Chrome is recommended; Edge, Brave and Chromium work too. The computer must be on the same network as the recorder. The program closes together with its window.
 
