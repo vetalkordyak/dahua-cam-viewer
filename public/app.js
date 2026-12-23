@@ -96,6 +96,22 @@ if (!cfg.configured) {
   await new Promise(() => {});
 } // the page reloads after setup
 
+// Only the window opened last plays video, so forgotten windows do not multiply the streams.
+const windows = new BroadcastChannel('cam-viewer');
+windows.onmessage = () => {
+  windows.close();
+  st.mode = 'parked';
+  asleep = true;
+  release();
+  tiles.forEach(t => stopTile(t));
+  liveSync();
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  $('parked').querySelector('button').onclick = () => location.reload();
+  $('parked').oncancel = e => e.preventDefault();
+  $('parked').showModal();
+};
+windows.postMessage('opened');
+
 const C = cfg.cameras.filter(c => !c.hidden);
 const PER_PAGE = 4,
   PAGES = Math.max(1, Math.ceil(C.length / PER_PAGE));
@@ -333,7 +349,7 @@ function openLayer(t, L) {
   L.timer = 0;
   L.ok = false;
   const key = t.id + '/' + L.hd;
-  L.p = new Player(L.v, `/live?ch=${t.id}&hd=${L.hd}${noCodec.has(key) ? '&tc=1' : ''}`, true, e => {
+  L.p = new Player(L.v, `/stream?ch=${t.id}&hd=${L.hd}${noCodec.has(key) ? '&tc=1' : ''}`, true, e => {
     L.p = null;
     L.ok = false;
     if (e?.codec && !noCodec.has(key)) {

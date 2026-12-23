@@ -51,6 +51,7 @@ Camera names come from the recorder. A name typed in **Settings** is kept only o
 | Picture appears after a few seconds | Normal: the camera sends a full frame only every few seconds |
 | Slow HD or archive | Your browser cannot play H.265, so the video is converted on the fly. Try Chrome with hardware acceleration |
 | macOS: no picture | Start the program with the shortcut, not in another way: macOS gives network access to Terminal, which the shortcut uses |
+| "Cameras are open in another window" | Video plays in one window at a time. Press **Watch here** to continue in this one |
 | Anything else | Look into `server.log` in the program folder |
 
 ## Privacy and safety
@@ -75,6 +76,6 @@ scripts/            launcher and desktop shortcut
 
 `npm start` runs the program, `npm test` runs the tests against a fake recorder.
 
-Video is not re-encoded: ffmpeg repackages RTSP into fragmented MP4, and the page plays it through MediaSource. The codec is read from each stream, so H.264 and H.265 can be mixed; a stream the browser cannot play is converted to H.264. Only the current page of cameras is loaded, and the server allows at most 12 streams.
+Video is not re-encoded: ffmpeg repackages RTSP into fragmented MP4, and the page plays it through MediaSource. The codec is read from each stream, so H.264 and H.265 can be mixed; a stream the browser cannot play is converted to H.264. Only the current page of cameras is loaded, video plays only in the window opened last, and the server allows at most 12 streams.
 
 Optional `config.json` keys: `port` (8787), `httpPort` (80), `rtspPort` (554), `aspect` (1.7778), `lang` (`auto`, `en`, `uk`), `ffmpeg` (path).

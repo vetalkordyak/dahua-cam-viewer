@@ -23,6 +23,7 @@ const TEXTS = {
     err_server: 'The program does not respond. Open it again from the shortcut.',
     camerasTitle: 'Cameras', camerasText: 'Names come from the recorder. Type your own to change it on this computer only; leave it empty to use the original.',
     name: 'Name', show: 'Show', rotates: 'Rotates', otherRecorder: 'Change connection',
+    parkedTitle: 'Cameras are open in another window', parkedText: 'Video plays in one window at a time so as not to overload the recorder.', watchHere: 'Watch here',
     noFfmpeg: 'ffmpeg is not installed. Run install.sh once more.',
   },
   uk: {
@@ -48,6 +49,7 @@ const TEXTS = {
     err_server: 'Програма не відповідає. Відкрийте її ще раз ярликом.',
     camerasTitle: 'Камери', camerasText: 'Назви беруться з реєстратора. Впишіть свою, щоб змінити її лише на цьому комп’ютері; порожнє поле поверне оригінальну.',
     name: 'Назва', show: 'Показувати', rotates: 'Повертається', otherRecorder: 'Змінити підключення',
+    parkedTitle: 'Камери відкрито в іншому вікні', parkedText: 'Відео грає лише в одному вікні, щоб не перевантажувати реєстратор.', watchHere: 'Дивитися тут',
     noFfmpeg: 'ffmpeg не встановлено. Запустіть install.sh ще раз.',
   },
 };

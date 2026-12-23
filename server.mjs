@@ -227,7 +227,7 @@ server.on('upgrade', (req, sock) => {
   if (
     !HOSTS.includes(req.headers.host) ||
     !HOSTS.some(h => req.headers.origin === `http://${h}`) ||
-    u.pathname !== '/live' ||
+    u.pathname !== '/stream' ||
     !key ||
     !cam ||
     media.count() >= MAX_STREAMS ||
